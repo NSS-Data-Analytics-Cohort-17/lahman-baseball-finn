@@ -7,7 +7,7 @@ FROM appearances
 
 
 SELECT *
-FROM FIELDING
+FROM TEAMS
 
 ---Q1
 
@@ -159,6 +159,7 @@ LIMIT 1;
 
 
 -----------Smallest------------
+
 SELECT name, yearid, w 
 FROM public.teams 
 WHERE yearid BETWEEN 1970 AND 2016 
@@ -181,12 +182,28 @@ LIMIT 1;
 
 
 
+------Percentage---
 
 
-
----Q8
-
-
+WITH bestteams AS (
+    SELECT yearid
+    FROM public.teams
+    WHERE yearid BETWEEN 1970 AND 2016
+      AND wswin = 'Y'
+      AND (yearid, w) IN (
+          SELECT yearid, MAX(w)
+          FROM public.teams
+          GROUP BY yearid
+      )
+)
+SELECT 
+    COUNT(*) AS frequency, 
+    ROUND(COUNT(*) * 100.0 / 46, 2) AS winpct
+FROM bestteams;
+	
+	
+	
+--------Q8
 SELECT 
     p.park_name, 
     t.name AS team_name, 
@@ -248,15 +265,12 @@ ORDER BY manager_name, am.yearid;
 --Q10
 
 
-
 WITH yearly_batting AS (
-    -- Aggregate HRs by player and year (to handle mid-season trades)
     SELECT playerid, yearid, SUM(hr) as total_hr
     FROM public.batting
     GROUP BY playerid, yearid
 ),
 career_stats AS (
-    -- Determine career high and total years played
     SELECT 
         playerid, 
         MAX(total_hr) as career_high_hr,
@@ -271,11 +285,10 @@ SELECT
 FROM yearly_batting yb
 JOIN career_stats cs ON yb.playerid = cs.playerid
 JOIN public.people p ON yb.playerid = p.playerid
-WHERE yb.yearid = 2016                      -- Only looking at 2016
-  AND yb.total_hr > 0                       -- Must have hit at least one HR
-  AND cs.years_in_league >= 10              -- Must have 10+ years of experience
-  AND yb.total_hr = cs.career_high_hr       -- 2016 must be the career high
+WHERE yb.yearid = 2016
+  AND yb.total_hr > 0
+  AND cs.years_in_league >= 10
+  AND yb.total_hr = cs.career_high_hr
 ORDER BY hr_2016 DESC;
-
 
 
